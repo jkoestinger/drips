@@ -85,7 +85,7 @@ end
 
 ### Rationale
 
-Every resource in Drips should share consistent primary key (`uuid_v7_primary_key :id`) and timestamp (`create_timestamp :inserted_at`, `update_timestamp :updated_at`) conventions by default, while still allowing explicit opt-out for special resources (such as `AshAuthentication.TokenResource`).
+Every resource in Drips should share consistent primary key (`uuid_v7_primary_key :id`), timestamp (`create_timestamp :inserted_at`, `update_timestamp :updated_at`), and attribute-based multitenancy (`organization_id`) conventions by default, while still allowing explicit opt-out for global or special resources (such as `Drips.Accounts.User`, `Drips.Accounts.Token`, and `Drips.Organizations.Organization`).
 
 ### Standard
 
@@ -94,7 +94,9 @@ Every resource in Drips should share consistent primary key (`uuid_v7_primary_ke
   - `uuid_v7_primary_key :id`
   - `create_timestamp :inserted_at`
   - `update_timestamp :updated_at`
-- Either default can be opted out explicitly via the `base` DSL section:
+  - `belongs_to :organization, Drips.Organizations.Organization, allow_nil?: false, public?: false, attribute_type: :uuid_v7`
+  - `multitenancy` with `strategy :attribute`, `attribute :organization_id`, and `global? false`
+- Any default can be configured or opted out explicitly via the `base` DSL section (`primary_key?`, `timestamps?`, `multitenancy?`, `global?`):
 
 ```elixir
 defmodule Drips.Accounts.User do
@@ -103,10 +105,30 @@ defmodule Drips.Accounts.User do
     domain: Drips.Accounts,
     data_layer: AshPostgres.DataLayer,
     extensions: [Drips.Resource.Base, AshAuthentication]
+
+  base do
+    multitenancy? false
+  end
 end
 ```
 
-Opting out when a resource manages its own key or timestamps:
+Opting into global queries on a multitenant resource (e.g. `Drips.Organizations.Membership`):
+
+```elixir
+defmodule Drips.Organizations.Membership do
+  use Ash.Resource,
+    otp_app: :drips,
+    domain: Drips.Organizations,
+    data_layer: AshPostgres.DataLayer,
+    extensions: [Drips.Resource.Base]
+
+  base do
+    global? true
+  end
+end
+```
+
+Opting out when a resource manages its own key, timestamps, and is global:
 
 ```elixir
 defmodule Drips.Accounts.Token do
@@ -119,6 +141,7 @@ defmodule Drips.Accounts.Token do
   base do
     primary_key? false
     timestamps? false
+    multitenancy? false
   end
 end
 ```

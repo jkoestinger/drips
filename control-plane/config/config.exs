@@ -7,6 +7,9 @@
 # General application configuration
 import Config
 
+config :ash_admin,
+  list_tenants: {Drips.Organizations.Admin, :search_tenants, []}
+
 config :ash_oban, pro?: false
 
 config :drips, Oban,
@@ -74,7 +77,7 @@ config :spark,
 config :drips,
   ecto_repos: [Drips.Repo],
   generators: [timestamp_type: :utc_datetime],
-  ash_domains: [Drips.Accounts]
+  ash_domains: [Drips.Accounts, Drips.Organizations]
 
 # Configure the endpoint
 config :drips, DripsWeb.Endpoint,
@@ -95,7 +98,7 @@ config :phoenix_live_view,
 # Configure the mailer
 #
 # By default it uses the "Local" adapter which stores the emails
-# locally. You can see the emails in your browser, at "/dev/mailbox".
+# locally. You can see the emails in your browser, at "/-/dev/mailbox".
 #
 # For production it's recommended to configure a different adapter
 # at the `config/runtime.exs`.

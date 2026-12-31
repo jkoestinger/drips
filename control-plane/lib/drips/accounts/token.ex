@@ -18,6 +18,7 @@ defmodule Drips.Accounts.Token do
   base do
     primary_key? false
     timestamps?(false)
+    multitenancy?(false)
   end
 
   actions do

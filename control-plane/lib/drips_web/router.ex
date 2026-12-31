@@ -22,38 +22,31 @@ defmodule DripsWeb.Router do
     plug :set_actor, :user
   end
 
-  scope "/", DripsWeb do
-    pipe_through :browser
-
-    ash_authentication_live_session :authenticated_routes do
-      # in each liveview, add one of the following at the top of the module:
-      #
-      # If an authenticated user must be present:
-      # on_mount {DripsWeb.LiveUserAuth, :live_user_required}
-      #
-      # If an authenticated user *may* be present:
-      # on_mount {DripsWeb.LiveUserAuth, :live_user_optional}
-      #
-      # If an authenticated user must *not* be present:
-      # on_mount {DripsWeb.LiveUserAuth, :live_no_user}
-    end
+  pipeline :organization do
+    plug DripsWeb.Plugs.LoadOrganization
   end
 
   scope "/", DripsWeb do
     pipe_through :browser
 
     get "/", PageController, :home
+
+    # Remove these if you'd like to use your own authentication views
+    sign_in_route path: "/-/sign-in",
+                  register_path: "/-/register",
+                  reset_path: "/-/reset",
+                  auth_routes_prefix: "/-/auth",
+                  on_mount: [{DripsWeb.LiveUserAuth, :live_no_user}],
+                  overrides: [DripsWeb.AuthOverrides, AshAuthentication.Phoenix.Overrides.Default]
+  end
+
+  scope "/-", DripsWeb do
+    pipe_through :browser
+
     auth_routes AuthController, Drips.Accounts.User, path: "/auth"
 
     sign_out_route AuthController, "/sign-out",
       overrides: [DripsWeb.AuthOverrides, AshAuthentication.Phoenix.Overrides.Default]
-
-    # Remove these if you'd like to use your own authentication views
-    sign_in_route register_path: "/register",
-                  reset_path: "/reset",
-                  auth_routes_prefix: "/auth",
-                  on_mount: [{DripsWeb.LiveUserAuth, :live_no_user}],
-                  overrides: [DripsWeb.AuthOverrides, AshAuthentication.Phoenix.Overrides.Default]
 
     # Remove this if you do not want to use the reset password feature
     reset_route auth_routes_prefix: "/auth",
@@ -85,14 +78,14 @@ defmodule DripsWeb.Router do
     # as long as you are also using SSL (which you should anyway).
     import Phoenix.LiveDashboard.Router
 
-    scope "/dev" do
+    scope "/-/dev" do
       pipe_through :browser
 
       live_dashboard "/dashboard", metrics: DripsWeb.Telemetry
       forward "/mailbox", Plug.Swoosh.MailboxPreview
     end
 
-    scope "/" do
+    scope "/-" do
       pipe_through :browser
 
       oban_dashboard("/oban")
@@ -102,10 +95,22 @@ defmodule DripsWeb.Router do
   if Application.compile_env(:drips, :dev_routes) do
     import AshAdmin.Router
 
-    scope "/admin" do
+    scope "/-/admin" do
       pipe_through :browser
 
       ash_admin "/"
+    end
+  end
+
+  scope "/:org_slug", DripsWeb do
+    pipe_through [:browser, :organization]
+
+    ash_authentication_live_session :organization_routes,
+      on_mount: [
+        {DripsWeb.LiveUserAuth, :live_user_required},
+        {DripsWeb.LiveOrganizationAuth, :require_organization}
+      ] do
+      # Organization-scoped LiveViews go here.
     end
   end
 end

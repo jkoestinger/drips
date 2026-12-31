@@ -8,6 +8,7 @@ defmodule Drips.Resource.BaseTest.OptOutAllResource do
   base do
     primary_key? false
     timestamps?(false)
+    multitenancy?(false)
   end
 
   attributes do
