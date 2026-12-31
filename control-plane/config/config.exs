@@ -77,7 +77,7 @@ config :spark,
 config :drips,
   ecto_repos: [Drips.Repo],
   generators: [timestamp_type: :utc_datetime],
-  ash_domains: [Drips.Accounts, Drips.Organizations]
+  ash_domains: [Drips.Accounts, Drips.Organizations, Drips.Repositories]
 
 # Configure the endpoint
 config :drips, DripsWeb.Endpoint,

@@ -22,6 +22,16 @@ end
 
 config :drips, DripsWeb.Endpoint, http: [port: String.to_integer(System.get_env("PORT", "4000"))]
 
+if config_env() != :test do
+  config :drips, Drips.Repositories.GitHub,
+    app_id: System.get_env("GITHUB_APP_ID"),
+    app_slug: System.get_env("GITHUB_APP_SLUG"),
+    client_id: System.get_env("GITHUB_APP_CLIENT_ID"),
+    client_secret: System.get_env("GITHUB_APP_CLIENT_SECRET"),
+    private_key: System.get_env("GITHUB_APP_PRIVATE_KEY"),
+    webhook_secret: System.get_env("GITHUB_APP_WEBHOOK_SECRET")
+end
+
 if config_env() == :dev do
   # Reload browser tabs when matching files change.
   config :drips, DripsWeb.Endpoint,

@@ -22,6 +22,10 @@ defmodule DripsWeb.Router do
     plug :set_actor, :user
   end
 
+  pipeline :webhook do
+    plug :accepts, ["json"]
+  end
+
   pipeline :organization do
     plug DripsWeb.Plugs.LoadOrganization
   end
@@ -43,6 +47,8 @@ defmodule DripsWeb.Router do
   scope "/-", DripsWeb do
     pipe_through :browser
 
+    get "/providers/github/callback", GitHubCallbackController, :callback
+
     auth_routes AuthController, Drips.Accounts.User, path: "/auth"
 
     sign_out_route AuthController, "/sign-out",
@@ -62,6 +68,12 @@ defmodule DripsWeb.Router do
       auth_routes_prefix: "/auth",
       overrides: [DripsWeb.AuthOverrides, AshAuthentication.Phoenix.Overrides.Default]
     )
+  end
+
+  scope "/-", DripsWeb do
+    pipe_through :webhook
+
+    post "/webhooks/github", GitHubWebhookController, :create
   end
 
   # Other scopes may use custom stacks.
@@ -110,7 +122,7 @@ defmodule DripsWeb.Router do
         {DripsWeb.LiveUserAuth, :live_user_required},
         {DripsWeb.LiveOrganizationAuth, :require_organization}
       ] do
-      # Organization-scoped LiveViews go here.
+      live "/settings/connections", ConnectionsLive
     end
   end
 end

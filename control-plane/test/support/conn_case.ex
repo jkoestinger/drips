@@ -17,6 +17,8 @@ defmodule DripsWeb.ConnCase do
 
   use ExUnit.CaseTemplate
 
+  alias AshAuthentication.Plug.Helpers, as: AuthHelpers
+
   using do
     quote do
       # The default endpoint for testing
@@ -34,5 +36,14 @@ defmodule DripsWeb.ConnCase do
   setup tags do
     Drips.DataCase.setup_sandbox(tags)
     {:ok, conn: Phoenix.ConnTest.build_conn()}
+  end
+
+  @doc """
+  Logs the given `user` into the `conn` session via AshAuthentication.
+  """
+  def log_in_user(conn, user) do
+    conn
+    |> Phoenix.ConnTest.init_test_session(%{})
+    |> AuthHelpers.store_in_session(user)
   end
 end
