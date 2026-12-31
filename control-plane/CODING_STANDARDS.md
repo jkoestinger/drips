@@ -151,3 +151,31 @@ end
 - Base Spark extension: `Drips.Resource.Base` (`lib/drips/resource/base.ex`).
 - Custom Credo check: `Credo.Check.Drips.UseBaseResourceExtension` (`credo/check/drips/use_base_resource_extension.ex`).
 - Runs on `mix credo --strict` / `mix precommit`.
+
+---
+
+## 4. `belongs_to` Foreign Keys Must Be Indexed
+
+### Rationale
+
+Postgres does not automatically index foreign key columns, and a composite index on `[:organization_id, :user_id]` cannot serve lookups filtered by `user_id` alone. Missing foreign key indexes cause sequential scans on reverse lookups and foreign key delete checks.
+
+### Standard
+
+- Every `belongs_to` relationship on an `AshPostgres.DataLayer` resource must have its foreign key column (`source_attribute`, defaulting to `:<name>_id`) covered as the leading column of an `identity` or a Postgres `custom_indexes` entry (unless `primary_key?: true`).
+
+```elixir
+postgres do
+  table "memberships"
+  repo Drips.Repo
+
+  custom_indexes do
+    index [:user_id]
+  end
+end
+```
+
+### Enforcement
+
+- Custom Credo check: `Credo.Check.Drips.IndexBelongsToForeignKeys` (`credo/check/drips/index_belongs_to_foreign_keys.ex`).
+- Runs on `mix credo --strict` / `mix precommit`.

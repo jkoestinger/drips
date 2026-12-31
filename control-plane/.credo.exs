@@ -71,6 +71,7 @@
           ## Drips Custom Checks
           #
           {Credo.Check.Drips.UseBaseResourceExtension, []},
+          {Credo.Check.Drips.IndexBelongsToForeignKeys, []},
           {Credo.Check.Drips.TestGivenWhenThen, []},
           {Credo.Check.Drips.UseAshGeneratorForFixtures, []},
 

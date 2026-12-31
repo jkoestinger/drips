@@ -116,10 +116,10 @@ defmodule Drips.MixProject do
       precommit: [
         "compile --warnings-as-errors",
         "deps.unlock --unused",
-        "format",
+        "format --check-formatted",
         "credo --strict"
       ],
-      check: ["precommit", "test"]
+      check: ["precommit", "ash.codegen --check", "test"]
     ]
   end
 end
