@@ -15,3 +15,7 @@ _Avoid_: Member, OrgUser
 **Role**:
 The permission level (`owner`, `admin`, or `member`) a User holds within an Organization.
 _Avoid_: Permission, AccessLevel
+
+**ProviderConnection**:
+An Organization's authenticated link to an external repository platform (such as a GitHub App installation).
+_Avoid_: RepositoryConnection, VcsConnection, GitConnection, Integration
