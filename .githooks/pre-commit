@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root="$(git rev-parse --show-toplevel)"
+cd "$repo_root/control-plane"
+
+if command -v mix >/dev/null 2>&1; then
+  exec mix precommit
+elif command -v mise >/dev/null 2>&1; then
+  exec mise exec -- mix precommit
+else
+  echo "error: neither mix nor mise found on PATH" >&2
+  exit 1
+fi

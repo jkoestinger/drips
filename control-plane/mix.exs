@@ -28,7 +28,7 @@ defmodule Drips.MixProject do
 
   def cli do
     [
-      preferred_envs: [precommit: :test]
+      preferred_envs: [precommit: :test, check: :test]
     ]
   end
 
@@ -111,7 +111,8 @@ defmodule Drips.MixProject do
         "esbuild drips --minify",
         "phx.digest"
       ],
-      precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format", "test"]
+      precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format"],
+      check: ["precommit", "test"]
     ]
   end
 end
