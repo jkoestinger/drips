@@ -8,19 +8,12 @@ defmodule Drips.Organizations.Organization.Changes.NormalizeSlug do
   @impl Ash.Resource.Change
   def change(changeset, _opts, _context) do
     case Ash.Changeset.fetch_change(changeset, :slug) do
-      {:ok, %Ash.CiString{string: value}} ->
-        normalize(changeset, value)
-
-      {:ok, value} when is_binary(value) ->
-        normalize(changeset, value)
+      {:ok, value} when not is_nil(value) ->
+        normalized = value |> to_string() |> String.trim() |> String.downcase()
+        Ash.Changeset.force_change_attribute(changeset, :slug, Ash.CiString.new(normalized))
 
       _ ->
         changeset
     end
-  end
-
-  defp normalize(changeset, value) do
-    normalized = value |> String.trim() |> String.downcase()
-    Ash.Changeset.force_change_attribute(changeset, :slug, Ash.CiString.new(normalized))
   end
 end

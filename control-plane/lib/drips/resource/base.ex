@@ -41,5 +41,8 @@ defmodule Drips.Resource.Base do
 
   use Spark.Dsl.Extension,
     sections: [@base],
-    transformers: [Drips.Resource.Base.Transformers.AddBaseAttributes]
+    transformers: [
+      Drips.Resource.Base.Transformers.AddBaseAttributes,
+      Drips.Resource.Base.Transformers.AddMultitenancy
+    ]
 end

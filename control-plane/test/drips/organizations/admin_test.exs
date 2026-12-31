@@ -52,10 +52,12 @@ defmodule Drips.Organizations.AdminTest do
       # When
       by_name = AshAdmin.search_tenants("ACME")
       by_slug = AshAdmin.search_tenants("ops")
+      by_id = AshAdmin.search_tenants(acme.id)
 
       # Then
       assert by_name == [%{label: "Acme Corp (acme-ci)", value: acme.id}]
       assert by_slug == [%{label: "Beta Labs (beta-ops)", value: beta.id}]
+      assert by_id == [%{label: "Acme Corp (acme-ci)", value: acme.id}]
     end
   end
 end

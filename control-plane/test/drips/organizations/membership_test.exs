@@ -67,6 +67,24 @@ defmodule Drips.Organizations.MembershipTest do
                MapSet.new([org_a.id, org_b.id])
     end
 
+    test "global read returns only the actor's own memberships even for an org owner" do
+      # Given
+      owner = Ash.Generator.generate(AccountsFixtures.user())
+      member = Ash.Generator.generate(AccountsFixtures.user())
+      org = Ash.Generator.generate(OrganizationsFixtures.organization(actor: owner))
+
+      _member_m =
+        Ash.Generator.generate(
+          OrganizationsFixtures.membership(tenant: org, user_id: member.id, role: :member)
+        )
+
+      # When
+      global_memberships = Ash.read!(Membership, tenant: nil, actor: owner)
+
+      # Then
+      assert Enum.map(global_memberships, & &1.user_id) == [owner.id]
+    end
+
     test "any org member can read all memberships within their organization, while outsiders see none" do
       # Given
       owner = Ash.Generator.generate(AccountsFixtures.user())
@@ -224,6 +242,61 @@ defmodule Drips.Organizations.MembershipTest do
       assert {:error, %Ash.Error.Forbidden{}} = create_result
       assert {:error, %Ash.Error.Forbidden{}} = update_result
       assert {:error, %Ash.Error.Forbidden{}} = destroy_result
+    end
+
+    test "owner of one organization cannot create, update, or destroy memberships in another organization" do
+      # Given
+      owner_a = Ash.Generator.generate(AccountsFixtures.user())
+      owner_b = Ash.Generator.generate(AccountsFixtures.user())
+      member_b = Ash.Generator.generate(AccountsFixtures.user())
+      stranger = Ash.Generator.generate(AccountsFixtures.user())
+      _org_a = Ash.Generator.generate(OrganizationsFixtures.organization(actor: owner_a))
+      org_b = Ash.Generator.generate(OrganizationsFixtures.organization(actor: owner_b))
+
+      member_b_m =
+        Ash.Generator.generate(
+          OrganizationsFixtures.membership(tenant: org_b, user_id: member_b.id, role: :member)
+        )
+
+      # When
+      create_result =
+        Membership
+        |> Ash.Changeset.for_create(:create, %{user_id: stranger.id, role: :member},
+          tenant: org_b,
+          actor: owner_a
+        )
+        |> Ash.create()
+
+      update_result =
+        member_b_m
+        |> Ash.Changeset.for_update(:update, %{role: :admin}, tenant: org_b, actor: owner_a)
+        |> Ash.update()
+
+      destroy_result = Ash.destroy(member_b_m, tenant: org_b, actor: owner_a)
+
+      # Then
+      assert {:error, %Ash.Error.Forbidden{}} = create_result
+      assert {:error, %Ash.Error.Forbidden{}} = update_result
+      assert {:error, %Ash.Error.Forbidden{}} = destroy_result
+    end
+
+    test "rejects membership creation when tenant is nil" do
+      # Given
+      owner = Ash.Generator.generate(AccountsFixtures.user())
+      other = Ash.Generator.generate(AccountsFixtures.user())
+      _org = Ash.Generator.generate(OrganizationsFixtures.organization(actor: owner))
+
+      # When
+      result =
+        Membership
+        |> Ash.Changeset.for_create(:create, %{user_id: other.id, role: :member},
+          tenant: nil,
+          actor: owner
+        )
+        |> Ash.create()
+
+      # Then
+      assert {:error, %Ash.Error.Forbidden{}} = result
     end
   end
 

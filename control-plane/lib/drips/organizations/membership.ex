@@ -19,6 +19,10 @@ defmodule Drips.Organizations.Membership do
   postgres do
     table "memberships"
     repo Drips.Repo
+
+    custom_indexes do
+      index [:user_id]
+    end
   end
 
   base do
@@ -48,9 +52,7 @@ defmodule Drips.Organizations.Membership do
       change PreventRemovingLastOwner
     end
 
-    destroy :destroy_for_organization do
-      require_atomic? false
-    end
+    destroy :destroy_for_organization
   end
 
   policies do

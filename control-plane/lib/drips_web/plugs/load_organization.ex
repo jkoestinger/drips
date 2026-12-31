@@ -25,7 +25,7 @@ defmodule DripsWeb.Plugs.LoadOrganization do
 
   @impl Plug
   def call(%{assigns: %{current_user: %User{} = user}} = conn, _opts) do
-    org_slug = conn.path_params["org_slug"] || conn.params["org_slug"]
+    org_slug = conn.path_params["org_slug"]
 
     case OrganizationResolver.resolve(org_slug, user) do
       {:ok, org, membership} ->

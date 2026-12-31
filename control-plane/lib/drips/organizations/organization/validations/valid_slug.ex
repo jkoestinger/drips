@@ -1,19 +1,19 @@
 defmodule Drips.Organizations.Organization.Validations.ValidSlug do
   @moduledoc """
   Validates organization slug format (2-63 lowercase alphanumeric/hyphen chars,
-  no leading/trailing hyphen) and rejects reserved Phoenix Endpoint paths.
+  no leading/trailing hyphen) and rejects reserved Phoenix Endpoint/static paths.
   """
 
   use Ash.Resource.Validation
 
   @slug_regex ~r/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])$/
-  @reserved_slugs ["live", "assets"]
+  @reserved_slugs ["live", "assets", "fonts", "images"]
 
   @impl Ash.Resource.Validation
   def validate(changeset, _opts, _context) do
     case Ash.Changeset.fetch_change(changeset, :slug) do
-      {:ok, value} ->
-        slug = slug_string(value)
+      {:ok, value} when not is_nil(value) ->
+        slug = to_string(value)
 
         cond do
           slug in @reserved_slugs ->
@@ -29,12 +29,8 @@ defmodule Drips.Organizations.Organization.Validations.ValidSlug do
             :ok
         end
 
-      :error ->
+      _ ->
         :ok
     end
   end
-
-  defp slug_string(%Ash.CiString{string: value}), do: value
-  defp slug_string(value) when is_binary(value), do: value
-  defp slug_string(_), do: ""
 end

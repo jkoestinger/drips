@@ -33,6 +33,16 @@ defmodule Drips.Organizations.Admin do
 
   defp maybe_filter_search(query, term) do
     ci_term = Ash.CiString.new(term)
-    Ash.Query.filter(query, contains(name, ^ci_term) or contains(slug, ^ci_term))
+
+    case Ecto.UUID.cast(term) do
+      {:ok, uuid} ->
+        Ash.Query.filter(
+          query,
+          id == ^uuid or contains(name, ^ci_term) or contains(slug, ^ci_term)
+        )
+
+      :error ->
+        Ash.Query.filter(query, contains(name, ^ci_term) or contains(slug, ^ci_term))
+    end
   end
 end

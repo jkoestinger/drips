@@ -13,6 +13,7 @@ defmodule Drips.Organizations.Organization do
   alias Drips.Accounts.User
   alias Drips.Organizations.Membership
   alias Drips.Organizations.Organization.Changes.NormalizeSlug
+  alias Drips.Organizations.Organization.Checks.ActorIsUser
   alias Drips.Organizations.Organization.Validations.ValidSlug
 
   require Ash.Query
@@ -74,12 +75,15 @@ defmodule Drips.Organizations.Organization do
       require_atomic? false
 
       change before_action(fn changeset, _context ->
+               __MODULE__
+               |> Ash.Query.filter(id == ^changeset.data.id)
+               |> Ash.Query.lock("FOR UPDATE")
+               |> Ash.read_one!(authorize?: false)
+
                Membership
-               |> Ash.Query.filter(organization_id == ^changeset.data.id)
                |> Ash.bulk_destroy!(:destroy_for_organization, %{},
                  tenant: changeset.data,
-                 authorize?: false,
-                 return_errors?: true
+                 authorize?: false
                )
 
                changeset
@@ -89,7 +93,7 @@ defmodule Drips.Organizations.Organization do
 
   policies do
     policy action(:create) do
-      authorize_if actor_present()
+      authorize_if ActorIsUser
     end
 
     policy action_type(:read) do

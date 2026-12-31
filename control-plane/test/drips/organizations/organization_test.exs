@@ -42,15 +42,23 @@ defmodule Drips.Organizations.OrganizationTest do
       assert org_id == org.id
     end
 
-    test "forbids unauthenticated creation" do
+    test "forbids unauthenticated and non-User creation" do
       # When
-      result =
+      nil_actor_result =
         Organization
         |> Ash.Changeset.for_create(:create, %{name: "Acme", slug: "acme"}, actor: nil)
         |> Ash.create()
 
+      non_user_result =
+        Organization
+        |> Ash.Changeset.for_create(:create, %{name: "Acme", slug: "acme-non-user"},
+          actor: %{id: Ash.UUIDv7.generate()}
+        )
+        |> Ash.create()
+
       # Then
-      assert {:error, %Ash.Error.Forbidden{}} = result
+      assert {:error, %Ash.Error.Forbidden{}} = nil_actor_result
+      assert {:error, %Ash.Error.Forbidden{}} = non_user_result
     end
   end
 
@@ -114,13 +122,13 @@ defmodule Drips.Organizations.OrganizationTest do
       assert Enum.all?(results, &match?({:error, %Ash.Error.Invalid{}}, &1))
     end
 
-    test "rejects reserved endpoint slugs case-insensitively" do
+    test "rejects reserved endpoint and static slugs case-insensitively" do
       # Given
       owner = Ash.Generator.generate(AccountsFixtures.user())
 
       # When
       results =
-        Enum.map(["live", "assets", "LIVE", " Assets "], fn slug ->
+        Enum.map(["live", "assets", "fonts", "images", "LIVE", " Assets ", "FONTS"], fn slug ->
           Organization
           |> Ash.Changeset.for_create(:create, %{name: "Reserved", slug: slug}, actor: owner)
           |> Ash.create()
@@ -149,17 +157,29 @@ defmodule Drips.Organizations.OrganizationTest do
   end
 
   describe "policies" do
-    test "read returns only organizations where the user has a membership" do
-      # Given
+    defp create_org_with_roles do
       owner = Ash.Generator.generate(AccountsFixtures.user())
+      admin = Ash.Generator.generate(AccountsFixtures.user())
       member = Ash.Generator.generate(AccountsFixtures.user())
-      outsider = Ash.Generator.generate(AccountsFixtures.user())
       org = Ash.Generator.generate(OrganizationsFixtures.organization(actor: owner))
 
-      _m =
+      _admin_m =
+        Ash.Generator.generate(
+          OrganizationsFixtures.membership(tenant: org, user_id: admin.id, role: :admin)
+        )
+
+      _member_m =
         Ash.Generator.generate(
           OrganizationsFixtures.membership(tenant: org, user_id: member.id, role: :member)
         )
+
+      %{owner: owner, admin: admin, member: member, org: org}
+    end
+
+    test "read returns only organizations where the user has a membership" do
+      # Given
+      %{owner: owner, member: member, org: org} = create_org_with_roles()
+      outsider = Ash.Generator.generate(AccountsFixtures.user())
 
       # When
       owner_orgs = Ash.read!(Organization, actor: owner)
@@ -174,20 +194,7 @@ defmodule Drips.Organizations.OrganizationTest do
 
     test "update is allowed only for :owner" do
       # Given
-      owner = Ash.Generator.generate(AccountsFixtures.user())
-      admin = Ash.Generator.generate(AccountsFixtures.user())
-      member = Ash.Generator.generate(AccountsFixtures.user())
-      org = Ash.Generator.generate(OrganizationsFixtures.organization(actor: owner))
-
-      _a =
-        Ash.Generator.generate(
-          OrganizationsFixtures.membership(tenant: org, user_id: admin.id, role: :admin)
-        )
-
-      _m =
-        Ash.Generator.generate(
-          OrganizationsFixtures.membership(tenant: org, user_id: member.id, role: :member)
-        )
+      %{owner: owner, admin: admin, member: member, org: org} = create_org_with_roles()
 
       # When
       admin_result =
@@ -216,20 +223,7 @@ defmodule Drips.Organizations.OrganizationTest do
 
     test "destroy is allowed only for :owner" do
       # Given
-      owner = Ash.Generator.generate(AccountsFixtures.user())
-      admin = Ash.Generator.generate(AccountsFixtures.user())
-      member = Ash.Generator.generate(AccountsFixtures.user())
-      org = Ash.Generator.generate(OrganizationsFixtures.organization(actor: owner))
-
-      _a =
-        Ash.Generator.generate(
-          OrganizationsFixtures.membership(tenant: org, user_id: admin.id, role: :admin)
-        )
-
-      _m =
-        Ash.Generator.generate(
-          OrganizationsFixtures.membership(tenant: org, user_id: member.id, role: :member)
-        )
+      %{owner: owner, admin: admin, member: member, org: org} = create_org_with_roles()
 
       # When
       admin_result = Ash.destroy(org, actor: admin)
@@ -241,6 +235,26 @@ defmodule Drips.Organizations.OrganizationTest do
       assert {:error, %Ash.Error.Forbidden{}} = member_result
       assert :ok = owner_result
       assert Ash.read!(Organization, actor: owner) == []
+    end
+
+    test "owner of one organization cannot update or destroy another organization" do
+      # Given
+      owner_a = Ash.Generator.generate(AccountsFixtures.user())
+      owner_b = Ash.Generator.generate(AccountsFixtures.user())
+      _org_a = Ash.Generator.generate(OrganizationsFixtures.organization(actor: owner_a))
+      org_b = Ash.Generator.generate(OrganizationsFixtures.organization(actor: owner_b))
+
+      # When
+      update_result =
+        org_b
+        |> Ash.Changeset.for_update(:update, %{name: "Hijacked"}, actor: owner_a)
+        |> Ash.update()
+
+      destroy_result = Ash.destroy(org_b, actor: owner_a)
+
+      # Then
+      assert {:error, %Ash.Error.Forbidden{}} = update_result
+      assert {:error, %Ash.Error.Forbidden{}} = destroy_result
     end
   end
 end
