@@ -2,6 +2,11 @@
 
 CI platform consisting of an Elixir + Phoenix + Ash control plane and a Blood runner.
 
+## Workflow
+
+- Implement every ticket on a separate branch in a dedicated git worktree.
+- Open a pull request after the final review and fixes, unless stated otherwise.
+
 ## Coding standards
 
 - Repository-wide standards (commit messages, hooks): see `CODING_STANDARDS.md`.
