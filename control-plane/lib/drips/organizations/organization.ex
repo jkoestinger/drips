@@ -15,6 +15,7 @@ defmodule Drips.Organizations.Organization do
   alias Drips.Organizations.Organization.Changes.NormalizeSlug
   alias Drips.Organizations.Organization.Checks.ActorIsUser
   alias Drips.Organizations.Organization.Validations.ValidSlug
+  alias Drips.Repositories
 
   require Ash.Query
 
@@ -79,6 +80,8 @@ defmodule Drips.Organizations.Organization do
                |> Ash.Query.filter(id == ^changeset.data.id)
                |> Ash.Query.lock("FOR UPDATE")
                |> Ash.read_one!(authorize?: false)
+
+               Repositories.teardown_for_organization(changeset.data)
 
                Membership
                |> Ash.bulk_destroy!(:destroy_for_organization, %{},

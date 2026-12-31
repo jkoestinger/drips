@@ -20,6 +20,7 @@ defmodule Drips.Application do
       # Start to serve requests, typically the last entry
       {DNSCluster, query: Application.get_env(:drips, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: Drips.PubSub},
+      Drips.Repositories.GitHub.TokenCache,
       DripsWeb.Endpoint,
       {AshAuthentication.Supervisor, [otp_app: :drips]}
     ]
