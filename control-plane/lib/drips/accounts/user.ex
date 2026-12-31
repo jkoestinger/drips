@@ -57,6 +57,10 @@ defmodule Drips.Accounts.User do
     repo Drips.Repo
   end
 
+  base do
+    multitenancy?(false)
+  end
+
   actions do
     defaults [:read]
 
