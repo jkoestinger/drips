@@ -1,10 +1,14 @@
 defmodule Drips.Accounts.User do
+  @moduledoc """
+  User account resource authenticated via AshAuthentication.
+  """
+
   use Ash.Resource,
     otp_app: :drips,
     domain: Drips.Accounts,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
-    extensions: [AshAuthentication]
+    extensions: [Drips.Resource.Base, AshAuthentication]
 
   authentication do
     add_ons do
@@ -231,8 +235,6 @@ defmodule Drips.Accounts.User do
   end
 
   attributes do
-    uuid_primary_key :id
-
     attribute :email, :ci_string do
       allow_nil? false
       public? true

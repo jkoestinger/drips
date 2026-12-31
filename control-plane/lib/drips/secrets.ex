@@ -1,4 +1,8 @@
 defmodule Drips.Secrets do
+  @moduledoc """
+  Provides application secrets for AshAuthentication.
+  """
+
   use AshAuthentication.Secret
 
   def secret_for(

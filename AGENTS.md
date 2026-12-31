@@ -2,6 +2,11 @@
 
 CI platform consisting of an Elixir + Phoenix + Ash control plane and a Blood runner.
 
+## Coding standards
+
+- Repository-wide standards (commit messages, hooks): see `CODING_STANDARDS.md`.
+- Control plane standards (Elixir / Ash / testing): see `control-plane/CODING_STANDARDS.md`.
+
 ## Subprojects
 
 - **`control-plane/`** (Elixir + Phoenix + Ash): see `control-plane/AGENTS.md` for Phoenix, Elixir, Ash, and UI guidelines.

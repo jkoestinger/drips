@@ -1,0 +1,150 @@
+#!/usr/bin/env python3
+"""Git commit-msg hook enforcing Unicode gitmoji prefixes."""
+
+import sys
+from pathlib import Path
+
+AUTO_PREFIXES = ("Merge ", "Revert ", "fixup! ", "squash! ", "amend! ")
+
+# Official gitmoji Unicode set (with U+FE0F variation selectors stripped for matching)
+GITMOJIS = {
+    "\U0001F3A8",  # 🎨 Improve structure / format of the code
+    "\u26A1",      # ⚡ Improve performance
+    "\U0001F525",  # 🔥 Remove code or files
+    "\U0001F41B",  # 🐛 Fix a bug
+    "\U0001F691",  # 🚑 Critical hotfix
+    "\u2728",      # ✨ Introduce new features
+    "\U0001F4DD",  # 📝 Add or update documentation
+    "\U0001F680",  # 🚀 Deploy stuff
+    "\U0001F484",  # 💄 Add or update the UI and style files
+    "\U0001F389",  # 🎉 Begin a project
+    "\u2705",      # ✅ Add, update, or pass tests
+    "\U0001F512",  # 🔒 Fix security or privacy issues
+    "\U0001F510",  # 🔐 Add or update secrets
+    "\U0001F516",  # 🔖 Release / Version tags
+    "\U0001F6A8",  # 🚨 Fix compiler / linter warnings
+    "\U0001F6A7",  # 🚧 Work in progress
+    "\U0001F49A",  # 💚 Fix CI Build
+    "\u2B07",      # ⬇️ Downgrade dependencies
+    "\u2B06",      # ⬆️ Upgrade dependencies
+    "\U0001F4CC",  # 📌 Pin dependencies to specific versions
+    "\U0001F477",  # 👷 Add or update CI build system
+    "\U0001F4C8",  # 📈 Add or update analytics or track code
+    "\u267B",      # ♻️ Refactor code
+    "\u2795",      # ➕ Add a dependency
+    "\u2796",      # ➖ Remove a dependency
+    "\U0001F527",  # 🔧 Add or update configuration files
+    "\U0001F528",  # 🔨 Add or update development scripts
+    "\U0001F310",  # 🌐 Internationalization and localization
+    "\u270F",      # ✏️ Fix typos
+    "\U0001F4A9",  # 💩 Write bad code that needs to be improved
+    "\u23EA",      # ⏪ Revert changes
+    "\U0001F500",  # 🔀 Merge branches
+    "\U0001F4E6",  # 📦 Add or update compiled files or packages
+    "\U0001F47D",  # 👽 Update code due to external API changes
+    "\U0001F69A",  # 🚚 Move or rename resources
+    "\U0001F4C4",  # 📄 Add or update license
+    "\U0001F4A5",  # 💥 Introduce breaking changes
+    "\U0001F371",  # 🍱 Add or update assets
+    "\u267F",      # ♿️ Improve accessibility
+    "\U0001F4A1",  # 💡 Add or update comments in source code
+    "\U0001F37B",  # 🍻 Write code drunkenly
+    "\U0001F4AC",  # 💬 Add or update text and literals
+    "\U0001F5C3",  # 🗃️ Perform database related changes
+    "\U0001F50A",  # 🔊 Add or update logs
+    "\U0001F507",  # 🔇 Remove logs
+    "\U0001F465",  # 👥 Add or update contributor(s)
+    "\U0001F6B8",  # 🚸 Improve user experience / usability
+    "\U0001F3D7",  # 🏗️ Make architectural changes
+    "\U0001F4F1",  # 📱 Work on responsive design
+    "\U0001F921",  # 🤡 Mock things
+    "\U0001F95A",  # 🥚 Add or update an easter egg
+    "\U0001F648",  # 🙈 Add or update a .gitignore file
+    "\U0001F4F8",  # 📸 Add or update snapshots
+    "\u2697",      # ⚗️ Perform experiments
+    "\U0001F50D",  # 🔍 Improve SEO
+    "\U0001F3F7",  # 🏷️ Add or update types
+    "\U0001F331",  # 🌱 Add or update seed files
+    "\U0001F6A9",  # 🚩 Add, update, or remove feature flags
+    "\U0001F945",  # 🥅 Catch errors
+    "\U0001F4AB",  # 💫 Add or update animations and transitions
+    "\U0001F5D1",  # 🗑️ Deprecate code that needs to be cleaned up
+    "\U0001F6C2",  # 🛂 Work on authorization, roles and permissions
+    "\U0001FA79",  # 🩹 Simple fix for a non-critical issue
+    "\U0001F9D0",  # 🧐 Data exploration/inspection
+    "\u26B0",      # ⚰️ Remove dead code
+    "\U0001F9EA",  # 🧪 Add a failing test
+    "\U0001F454",  # 👔 Add or update business logic
+    "\U0001FA7A",  # 🩺 Add or update healthcheck
+    "\U0001F9F1",  # 🧱 Infrastructure related changes
+    "\U0001F9D1\u200D\U0001F4BB",  # 🧑‍💻 Improve developer experience
+    "\U0001F4B8",  # 💸 Add sponsorships or money related infrastructure
+    "\U0001F9F5",  # 🧵 Multithreading or concurrency
+    "\U0001F9BA",  # 🦺 Validation
+    "\u2708",      # ✈️ Improve offline support
+    "\U0001F996",  # 🦖 Backwards compatibility
+    "\u2699",      # ⚙️ Configuration / settings
+    "\U0001F575",  # 🕵️ Inspection / investigation
+}
+
+
+def extract_subject(message: str) -> str:
+    for line in message.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        return line.rstrip("\r\n")
+    return ""
+
+
+def is_valid_subject(subject: str) -> bool:
+    if not subject:
+        return False
+
+    if subject.startswith(AUTO_PREFIXES):
+        return True
+
+    prefix, sep, rest = subject.partition(" ")
+    if sep != " " or not rest or rest.startswith(" ") or not rest.strip():
+        return False
+
+    normalized = prefix.replace("\uFE0F", "")
+    return normalized in GITMOJIS
+
+
+def main() -> int:
+    if len(sys.argv) < 2:
+        print("error: commit-msg hook requires commit message file path", file=sys.stderr)
+        return 1
+
+    msg_path = Path(sys.argv[1])
+    try:
+        content = msg_path.read_text(encoding="utf-8")
+    except OSError as exc:
+        print(f"error: could not read commit message file: {exc}", file=sys.stderr)
+        return 1
+
+    subject = extract_subject(content)
+    if is_valid_subject(subject):
+        return 0
+
+    print(
+        f"Invalid commit message: {subject!r}\n"
+        "\n"
+        "Commit subject lines must start with a Unicode gitmoji followed by a single space\n"
+        "and a non-empty description. Examples:\n"
+        "  ✨ Add user registration\n"
+        "  🐛 Fix token expiration check\n"
+        "  ♻️ Refactor resource attributes\n"
+        "  ✅ Add unit tests\n"
+        "  📝 Update documentation\n"
+        "  🔧 Update configuration\n"
+        "\n"
+        "See CODING_STANDARDS.md and https://gitmoji.dev/ for the full list.",
+        file=sys.stderr,
+    )
+    return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

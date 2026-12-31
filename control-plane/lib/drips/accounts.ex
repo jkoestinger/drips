@@ -1,4 +1,8 @@
 defmodule Drips.Accounts do
+  @moduledoc """
+  Accounts domain managing users and authentication tokens.
+  """
+
   use Ash.Domain, otp_app: :drips, extensions: [AshAdmin.Domain]
 
   admin do

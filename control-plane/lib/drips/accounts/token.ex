@@ -1,14 +1,23 @@
 defmodule Drips.Accounts.Token do
+  @moduledoc """
+  Authentication token resource managed by AshAuthentication.
+  """
+
   use Ash.Resource,
     otp_app: :drips,
     domain: Drips.Accounts,
     data_layer: AshPostgres.DataLayer,
     authorizers: [Ash.Policy.Authorizer],
-    extensions: [AshAuthentication.TokenResource]
+    extensions: [Drips.Resource.Base, AshAuthentication.TokenResource]
 
   postgres do
     table "tokens"
     repo Drips.Repo
+  end
+
+  base do
+    primary_key? false
+    timestamps?(false)
   end
 
   actions do

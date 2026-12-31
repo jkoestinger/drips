@@ -33,7 +33,8 @@ defmodule Drips.MixProject do
   end
 
   # Specifies which paths to compile per environment.
-  defp elixirc_paths(:test), do: ["lib", "test/support"]
+  defp elixirc_paths(:test), do: ["lib", "test/support", "credo"]
+  defp elixirc_paths(:dev), do: ["lib", "credo"]
   defp elixirc_paths(_), do: ["lib"]
 
   # Specifies your project dependencies.
@@ -43,6 +44,7 @@ defmodule Drips.MixProject do
     [
       {:bcrypt_elixir, "~> 3.0"},
       {:picosat_elixir, "~> 0.2"},
+      {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:sourceror, "~> 1.8", only: [:dev, :test]},
       {:oban, "~> 2.0"},
       {:live_debugger, "~> 1.0", only: [:dev]},
@@ -111,7 +113,12 @@ defmodule Drips.MixProject do
         "esbuild drips --minify",
         "phx.digest"
       ],
-      precommit: ["compile --warnings-as-errors", "deps.unlock --unused", "format"],
+      precommit: [
+        "compile --warnings-as-errors",
+        "deps.unlock --unused",
+        "format",
+        "credo --strict"
+      ],
       check: ["precommit", "test"]
     ]
   end
